@@ -1,0 +1,19 @@
+# Node.js
+**/node_modules/
+**/dist/
+**/.wrangler/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+env/
+venv/
