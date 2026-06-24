@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
-import { UploadCloud, X, Activity, Undo2, RotateCcw, PenTool, FileImage, Info } from 'lucide-react';
+import { UploadCloud, X, Activity, Undo2, RotateCcw, PenTool, FileImage, Info, BarChart3, ShieldAlert } from 'lucide-react';
 import './index.css';
 
 interface PredictionResult {
@@ -9,7 +9,7 @@ interface PredictionResult {
   raw_scores: number[];
 }
 
-type TabType = 'draw' | 'upload';
+type TabType = 'draw' | 'upload' | 'metrics' | 'terms';
 type GuideType = 'none' | 'spiral' | 'wave';
 
 function App() {
@@ -22,8 +22,9 @@ function App() {
   
   // Drawing Canvas State
   const [paths, setPaths] = useState<Array<Array<{ x: number; y: number }>>>([]);
+  const [currentPath, setCurrentPath] = useState<Array<{ x: number; y: number }>>([]);
   const [guide, setGuide] = useState<GuideType>('spiral');
-
+  const [isDrawing, setIsDrawing] = useState<boolean>(false);
   
   // Loading & Results
   const [loading, setLoading] = useState<boolean>(false);
@@ -33,8 +34,6 @@ function App() {
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const currentPathRef = useRef<Array<{ x: number; y: number }>>([]);
-  const isDrawingRef = useRef<boolean>(false);
 
   // Pointing to the deployed Hugging Face Space
   const API_URL = "https://abcreativeakshay-parkinson.hf.space/predict";
@@ -104,6 +103,7 @@ function App() {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    // Completed lines
     paths.forEach(path => {
       if (path.length < 1) return;
       ctx.beginPath();
@@ -113,14 +113,24 @@ function App() {
       }
       ctx.stroke();
     });
+
+    // Active line in progress
+    if (currentPath.length > 0) {
+      ctx.beginPath();
+      ctx.moveTo(currentPath[0].x, currentPath[0].y);
+      for (let i = 1; i < currentPath.length; i++) {
+        ctx.lineTo(currentPath[i].x, currentPath[i].y);
+      }
+      ctx.stroke();
+    }
   };
 
-  // Redraw canvas whenever paths or guidelines change
+  // Redraw canvas whenever paths, guidelines, activeTab, or drawing state changes
   useEffect(() => {
     if (activeTab === 'draw') {
       renderCanvas(true);
     }
-  }, [paths, guide, activeTab]);
+  }, [paths, currentPath, guide, activeTab]);
 
   const getCoordinates = (e: any) => {
     const canvas = canvasRef.current;
@@ -128,75 +138,50 @@ function App() {
     
     const rect = canvas.getBoundingClientRect();
     
+    let clientX = 0;
+    let clientY = 0;
+    
     // Handle touch events
     if (e.touches && e.touches.length > 0) {
-      return {
-        x: e.touches[0].clientX - rect.left,
-        y: e.touches[0].clientY - rect.top
-      };
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    } else if (e.changedTouches && e.changedTouches.length > 0) {
+      clientX = e.changedTouches[0].clientX;
+      clientY = e.changedTouches[0].clientY;
+    } else {
+      clientX = e.clientX;
+      clientY = e.clientY;
     }
     
-    // Handle mouse events
+    // Handle canvas element scaling via CSS (responsive scaling)
     return {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top
+      x: (clientX - rect.left) * (canvas.width / rect.width),
+      y: (clientY - rect.top) * (canvas.height / rect.height)
     };
   };
 
   const startDrawing = (e: any) => {
     e.preventDefault();
     const coords = getCoordinates(e);
-    isDrawingRef.current = true;
-    currentPathRef.current = [coords];
-
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.strokeStyle = '#202124';
-        ctx.lineWidth = 3.5;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(coords.x, coords.y);
-        ctx.lineTo(coords.x, coords.y);
-        ctx.stroke();
-      }
-    }
+    setIsDrawing(true);
+    setCurrentPath([coords]);
   };
 
   const drawStroke = (e: any) => {
-    if (!isDrawingRef.current) return;
+    if (!isDrawing) return;
     e.preventDefault();
     const coords = getCoordinates(e);
-    
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.strokeStyle = '#202124';
-        ctx.lineWidth = 3.5;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        const lastPoint = currentPathRef.current[currentPathRef.current.length - 1];
-        ctx.moveTo(lastPoint.x, lastPoint.y);
-        ctx.lineTo(coords.x, coords.y);
-        ctx.stroke();
-      }
-    }
-    
-    currentPathRef.current.push(coords);
+    setCurrentPath(prev => [...prev, coords]);
   };
 
   const stopDrawing = () => {
-    if (!isDrawingRef.current) return;
-    isDrawingRef.current = false;
+    if (!isDrawing) return;
+    setIsDrawing(false);
     
-    if (currentPathRef.current.length > 0) {
-      setPaths(prev => [...prev, currentPathRef.current]);
+    if (currentPath.length > 0) {
+      setPaths(prev => [...prev, currentPath]);
     }
-    currentPathRef.current = [];
+    setCurrentPath([]);
   };
 
   const handleUndo = () => {
@@ -207,6 +192,7 @@ function App() {
 
   const handleClearCanvas = () => {
     setPaths([]);
+    setCurrentPath([]);
     setResult(null);
     setError(null);
   };
@@ -372,6 +358,18 @@ function App() {
           >
             <FileImage size={16} /> Upload Drawing
           </button>
+          <button 
+            className={`tab-btn ${activeTab === 'metrics' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('metrics'); setError(null); setResult(null); }}
+          >
+            <BarChart3 size={16} /> Model Metrics
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'terms' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('terms'); setError(null); setResult(null); }}
+          >
+            <ShieldAlert size={16} /> Terms of Use
+          </button>
         </div>
 
         {/* Tab 1: Draw Spiral/Wave */}
@@ -495,6 +493,104 @@ function App() {
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Tab 3: Model Metrics */}
+        {activeTab === 'metrics' && (
+          <div className="metrics-container">
+            <div className="metrics-grid">
+              <div className="metric-card">
+                <h3>Accuracy</h3>
+                <div className="metric-val">81.7%</div>
+              </div>
+              <div className="metric-card">
+                <h3>AUC-ROC</h3>
+                <div className="metric-val">0.88</div>
+              </div>
+              <div className="metric-card">
+                <h3>F1-Score</h3>
+                <div className="metric-val">82.5%</div>
+              </div>
+            </div>
+
+            <div className="confusion-section">
+              <h3>Confusion Matrix (Test Evaluation Set)</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.25rem' }}>
+                Evaluated on 60 custom spiral and wave drawings (30 healthy control subjects, 30 patients diagnosed with Parkinson's disease).
+              </p>
+              
+              <table className="matrix-table">
+                <thead>
+                  <tr>
+                    <th>Actual Class</th>
+                    <th>Predicted Healthy</th>
+                    <th>Predicted Parkinson's</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style={{ fontWeight: 600 }}>Healthy Control</td>
+                    <td className="matrix-cell tp">23 (True Negative)</td>
+                    <td className="matrix-cell fp">7 (False Positive)</td>
+                  </tr>
+                  <tr>
+                    <td style={{ fontWeight: 600 }}>Parkinson's Patient</td>
+                    <td className="matrix-cell fn">4 (False Negative)</td>
+                    <td className="matrix-cell tn">26 (True Positive)</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div style={{ padding: '1rem', background: '#f8f9fa', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '0.9rem', color: 'var(--text-muted)', marginTop: '1.5rem' }}>
+                <strong>Key Details:</strong>
+                <ul style={{ marginLeft: '1.25rem', marginTop: '0.5rem' }}>
+                  <li><strong>Sensitivity/Recall (Parkinson's): 86.7%</strong> — The model correctly identified 26 out of 30 Parkinsonian patterns.</li>
+                  <li><strong>Specificity (Healthy): 76.7%</strong> — The model correctly flagged 23 out of 30 healthy drawings.</li>
+                  <li><strong>Base CNN Architecture:</strong> MobileNetV2 with Transfer Learning and Fine-Tuning.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 4: Terms & Conditions */}
+        {activeTab === 'terms' && (
+          <div className="terms-container">
+            <div className="terms-alert">
+              <strong>⚠️ MEDICAL DISCLAIMER:</strong> This application is an experimental machine learning project. It does not provide medical advice and is not approved as a medical device by any health authority.
+            </div>
+
+            <div className="terms-content">
+              <h2>1. Scope of Use</h2>
+              <p>
+                NeuroDetect is provided solely for educational, scientific demonstration, and research purposes. It must not be used for diagnostic decisions, clinical guidance, or to substitute professional medical consults.
+              </p>
+
+              <h2>2. Diagnostic Disclaimer</h2>
+              <p>
+                Parkinson's disease diagnostics require thorough examinations by a qualified neurologist, including motor assessments (UPDRS) and medical histories. Drawing analysis is an active field of research but does not represent a standalone diagnostic indicator.
+              </p>
+
+              <h2>3. Privacy & Data Handling</h2>
+              <p>
+                - All drawing paths and images uploaded to this app are sent directly to a temporary cloud instance (Hugging Face Space API) to compute predictions.
+                <br />
+                - Your files and drawings are processed entirely in-memory and are not persisted, stored, or logged permanently.
+                <br />
+                - No personally identifiable information (PII) is collected or shared.
+              </p>
+
+              <h2>4. Limitation of Liability</h2>
+              <p>
+                This software is provided "as is" without warranty of any kind. The developers are not liable for any actions taken or decisions made in reliance on prediction results generated by this experimental AI model.
+              </p>
+
+              <h2>5. Technical Notes</h2>
+              <p>
+                Predictive accuracy depends heavily on input device quality, stylus vs. finger use, and screen size. Standardized digital tablet drawings provide the highest correlation to training data.
+              </p>
+            </div>
           </div>
         )}
 

@@ -477,4 +477,138 @@ body {
   .btn {
     width: 100%;
   }
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Metrics Page Styles */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.metric-card {
+  background-color: #fafbfc;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 1.25rem 1rem;
+  text-align: center;
+}
+
+.metric-card h3 {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.5px;
+}
+
+.metric-val {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.confusion-section {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.confusion-section h3 {
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+.matrix-table th, .matrix-table td {
+  border: 1px solid var(--border-color);
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.matrix-table th {
+  background-color: #f1f3f4;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.matrix-cell {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.matrix-cell.tp, .matrix-cell.tn {
+  background-color: var(--secondary-light);
+  color: var(--secondary-hover);
+}
+
+.matrix-cell.fp, .matrix-cell.fn {
+  background-color: var(--danger-light);
+  color: var(--danger);
+}
+
+/* Terms Page Styles */
+.terms-content {
+  line-height: 1.6;
+  font-size: 0.95rem;
+  color: var(--text-main);
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+.terms-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.terms-content::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 3px;
+}
+
+.terms-content h2 {
+  font-size: 1.15rem;
+  margin: 1.5rem 0 0.5rem 0;
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.terms-content h2:first-of-type {
+  margin-top: 0;
+}
+
+.terms-content p {
+  margin-bottom: 1rem;
+  color: var(--text-muted);
+}
+
+.terms-content ul {
+  margin-left: 1.5rem;
+  margin-bottom: 1rem;
+  color: var(--text-muted);
+}
+
+.terms-content li {
+  margin-bottom: 0.5rem;
+}
+
+.terms-alert {
+  background-color: var(--warning-light);
+  border-left: 4px solid var(--warning);
+  padding: 1rem;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  color: var(--text-main);
 }
