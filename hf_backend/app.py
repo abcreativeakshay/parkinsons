@@ -64,11 +64,12 @@ async def load_model():
 
 def preprocess_image(image_bytes):
     try:
-        # Load image, convert to RGB, resize to 128x128
+        # Load image, convert to grayscale (L) to match training's cv2.IMREAD_GRAYSCALE,
+        # then convert to RGB to duplicate the grayscale channel to 3 channels.
         image = Image.open(io.BytesIO(image_bytes))
-        if image.mode != "RGB":
-            image = image.convert("RGB")
+        image = image.convert("L")
         image = image.resize((128, 128))
+        image = image.convert("RGB")
         
         # Convert to numpy array and apply MobileNetV2 preprocessing (scales to [-1, 1])
         # This matches the training pipeline which used tf.keras.applications.mobilenet_v2.preprocess_input
