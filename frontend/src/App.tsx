@@ -380,7 +380,7 @@ function App() {
       {loadingScreen && (
         <div className={`loading-screen ${loadingScreenFade ? 'fade-out' : ''}`}>
           <div className="loading-brain">🧠</div>
-          <h2 className="loading-title">Neuro<span>SSL</span></h2>
+          <h2 className="loading-title">Neuro<span>PK</span></h2>
           <p className="loading-status">Connecting to Edge Diagnostics...</p>
           <div className="loading-bar-container">
             <div className="loading-bar"></div>
@@ -396,7 +396,7 @@ function App() {
             <div className="sidebar-header">
               <div className="sidebar-brain-box">🧠</div>
               <div>
-                <h1 className="sidebar-title">NeuroSSL</h1>
+                <h1 className="sidebar-title">NeuroPK</h1>
                 <div className="sidebar-subtitle">CLINICAL WORKSTATION V1.0 🏥</div>
               </div>
             </div>
@@ -781,11 +781,11 @@ function App() {
                   <div id="printable-report" style={{ padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid var(--primary-blue)', paddingBottom: '0.5rem', marginBottom: '1.5rem' }}>
                       <div>
-                        <h3 style={{ fontSize: '1.3rem', color: 'var(--primary-blue)' }}>NEURODETECT MEDICAL DIAGNOSTICS</h3>
+                        <h3 style={{ fontSize: '1.3rem', color: 'var(--primary-blue)' }}>NEUROPK MEDICAL DIAGNOSTICS</h3>
                         <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Clinical Workstation System V1.0</p>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <p style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>Report ID: ND-2026-{Math.floor(1000 + Math.random() * 9000)}</p>
+                        <p style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>Report ID: NPK-2026-{Math.floor(1000 + Math.random() * 9000)}</p>
                         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Date: {new Date().toLocaleDateString()}</p>
                       </div>
                     </div>
@@ -818,7 +818,7 @@ function App() {
                     </div>
 
                     <div style={{ marginTop: '3rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Authorized by: NeuroDetect Edge AI Engine</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Authorized by: NeuroPK Edge AI Engine</span>
                       <button className="btn-workstation" style={{ width: 'auto', padding: '0.5rem 1rem' }} onClick={() => window.print()}>
                         <Printer size={16} /> Print Report
                       </button>
@@ -876,7 +876,7 @@ function App() {
               <div className="terms-page-card">
                 <h2>⚠️ Medical Disclaimer</h2>
                 <div className="terms-alert" style={{ marginBottom: '1.5rem' }}>
-                  <strong>Important Notice:</strong> NeuroDetect (NeuroSSL workstation) is an experimental diagnostic pipeline. It is not an FDA/CE cleared medical tool.
+                  <strong>Important Notice:</strong> The NeuroPK workstation is an experimental diagnostic pipeline. It is not an FDA/CE cleared medical tool.
                 </div>
                 <div className="terms-content" style={{ maxHeight: 'none' }}>
                   <p>
