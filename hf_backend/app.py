@@ -70,10 +70,10 @@ def preprocess_image(image_bytes):
             image = image.convert("RGB")
         image = image.resize((128, 128))
         
-        # Convert to numpy array and scale pixels to [0, 1] or as required by MobileNetV2.
-        # Often MobileNetV2 uses [-1, 1] scaling (tf.keras.applications.mobilenet_v2.preprocess_input)
-        # Assuming standard [0, 1] or MobileNet preprocessing based on the standard training flow.
-        img_array = np.array(image) / 255.0  
+        # Convert to numpy array and apply MobileNetV2 preprocessing (scales to [-1, 1])
+        # This matches the training pipeline which used tf.keras.applications.mobilenet_v2.preprocess_input
+        img_array = np.array(image, dtype=np.float32)
+        img_array = tf.keras.applications.mobilenet_v2.preprocess_input(img_array)
         # Expand dimensions to create a batch of 1: (1, 128, 128, 3)
         img_array = np.expand_dims(img_array, axis=0)
         return img_array

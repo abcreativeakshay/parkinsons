@@ -3,7 +3,7 @@ import type { ChangeEvent, DragEvent } from 'react';
 import { 
   UploadCloud, Activity, Undo2, RotateCcw, 
   FileImage, Info, BarChart3, ShieldAlert, Menu, 
-  FileText, Sliders, AlertTriangle, Printer
+  FileText, AlertTriangle, Printer
 } from 'lucide-react';
 import './index.css';
 
@@ -13,7 +13,7 @@ interface PredictionResult {
   raw_scores: number[];
 }
 
-type NavType = 'console' | 'analytics' | 'report' | 'calibration' | 'disclaimer' | 'terms';
+type NavType = 'console' | 'analytics' | 'report' | 'disclaimer' | 'terms';
 type TabType = 'draw' | 'upload';
 type GuideType = 'none' | 'spiral' | 'wave';
 
@@ -41,9 +41,6 @@ function App() {
   const [result, setResult] = useState<PredictionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState<boolean>(false);
-  
-  // Calibration Setting (Decision Boundary)
-  const [decisionBoundary, setDecisionBoundary] = useState<number>(0.50);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -357,22 +354,7 @@ function App() {
     }
   };
 
-  // --- CALIBRATION INTERPOLATION ---
-  // If we have raw scores, we evaluate the diagnosis based on the user's decision boundary:
-  // raw_scores[0] = Healthy, raw_scores[1] = Parkinson's
-  const getCalibratedPrediction = () => {
-    if (!result || !result.raw_scores) return null;
-    
-    const parkinsonProb = result.raw_scores[1];
-    const isParkinson = parkinsonProb >= decisionBoundary;
-    
-    return {
-      prediction: isParkinson ? "Parkinson" : "Healthy",
-      confidence: isParkinson ? parkinsonProb : result.raw_scores[0]
-    };
-  };
 
-  const calibrated = getCalibratedPrediction();
 
   return (
     <>
@@ -421,12 +403,7 @@ function App() {
               >
                 <FileText className="nav-icon" /> Diagnostic Report
               </button>
-              <button 
-                className={`nav-item ${activeNav === 'calibration' ? 'active' : ''}`}
-                onClick={() => setActiveNav('calibration')}
-              >
-                <Sliders className="nav-icon" /> Calibration Settings ⚙️
-              </button>
+
             </nav>
 
             <div className="sidebar-section-title">Legal & Info ℹ️</div>
@@ -447,30 +424,14 @@ function App() {
           </div>
 
           <div className="sidebar-footer">
-            <div className="matrix-card">
-              <div className="matrix-title">Calibration Matrix</div>
-              <div className="matrix-row">
-                <span className="matrix-label">Decision Boundary:</span>
-                <span className="matrix-value">t = {decisionBoundary.toFixed(2)}</span>
-              </div>
-              <div className="matrix-row">
-                <span className="matrix-label">Scaling Temp:</span>
-                <span className="matrix-value">T = 1.6995</span>
-              </div>
-              <div className="matrix-row">
-                <span className="matrix-label">Uncertainty Samples:</span>
-                <span className="matrix-value">N = 10 runs</span>
-              </div>
-            </div>
-
             <div className="sidebar-sys-info">
               <span>
                 <span style={{ color: 'var(--text-muted)' }}>Neural Encoder:</span>
                 <span>MobileNetV2</span>
               </span>
               <span>
-                <span style={{ color: 'var(--text-muted)' }}>Co-variance:</span>
-                <span>Second Order</span>
+                <span style={{ color: 'var(--text-muted)' }}>Input Size:</span>
+                <span>128 × 128 px</span>
               </span>
               <span>
                 <span style={{ color: 'var(--text-muted)' }}>Acceleration:</span>
@@ -666,19 +627,19 @@ function App() {
                   <div className="col-header">3. 📋 Diagnostic Assessment</div>
                   <div className="col-body">
                     {/* Display prediction result if exists */}
-                    {calibrated ? (
+                    {result ? (
                       <div>
-                        <div className={`assessment-header ${calibrated.prediction.toLowerCase()}`}>
-                          <span>Result: {calibrated.prediction}</span>
-                          <span>{(calibrated.confidence * 100).toFixed(1)}%</span>
+                        <div className={`assessment-header ${result.prediction.toLowerCase()}`}>
+                          <span>Result: {result.prediction}</span>
+                          <span>{(result.confidence * 100).toFixed(1)}%</span>
                         </div>
 
                         <div className="confidence-bar-bg">
                           <div 
                             className="confidence-bar-fill" 
                             style={{ 
-                              width: `${calibrated.confidence * 100}%`,
-                              backgroundColor: calibrated.prediction === 'Healthy' ? 'var(--secondary)' : 'var(--danger)'
+                              width: `${result.confidence * 100}%`,
+                              backgroundColor: result.prediction === 'Healthy' ? 'var(--secondary)' : 'var(--danger)'
                             }}
                           ></div>
                         </div>
@@ -686,18 +647,20 @@ function App() {
                         <div className="diag-summary-card">
                           <h4>Classification Details</h4>
                           <p>
-                            {calibrated.prediction === 'Parkinson' 
-                              ? "The convolutional network has flagged substantial tremor tremors/frequency markers in the drawing, correlating to a Parkinsonian signature." 
-                              : "The motor lines display normal control trajectory. No Parkinsonian tremor markers were identified above the calibration boundary."}
+                            {result.prediction === 'Parkinson' 
+                              ? "The convolutional network has flagged substantial tremor/frequency markers in the drawing, correlating to a Parkinsonian motor signature." 
+                              : "The motor lines display normal control trajectory. No Parkinsonian tremor markers were identified by the neural classifier."}
                           </p>
                         </div>
 
-                        <div className="diag-summary-card" style={{ marginTop: '0.75rem' }}>
-                          <h4>Calibration Info</h4>
-                          <p>
-                            Current Decision Boundary: <strong>t = {decisionBoundary.toFixed(2)}</strong>. You can fine-tune this in the Calibration Settings sidebar tab.
-                          </p>
-                        </div>
+                        {result.raw_scores && (
+                          <div className="diag-summary-card" style={{ marginTop: '0.75rem' }}>
+                            <h4>Raw Confidence Scores</h4>
+                            <p>
+                              Healthy: <strong>{(result.raw_scores[0] * 100).toFixed(1)}%</strong> &nbsp;|&nbsp; Parkinson: <strong>{(result.raw_scores[1] * 100).toFixed(1)}%</strong>
+                            </p>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="diagnostic-assessment-placeholder">
@@ -777,7 +740,7 @@ function App() {
             {activeNav === 'report' && (
               <div className="metrics-page-card" style={{ maxWidth: '700px' }}>
                 <h2>📋 Clinical Diagnostic Report</h2>
-                {calibrated ? (
+                {result ? (
                   <div id="printable-report" style={{ padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid var(--primary-blue)', paddingBottom: '0.5rem', marginBottom: '1.5rem' }}>
                       <div>
@@ -799,19 +762,19 @@ function App() {
                       <div>
                         <strong>Classifier Backbone:</strong> MobileNetV2 CNN
                         <br />
-                        <strong>Decision Boundary threshold:</strong> t = {decisionBoundary.toFixed(2)}
+                        <strong>Output Classes:</strong> 2 (Healthy / Parkinson)
                       </div>
                     </div>
 
-                    <div className={`assessment-header ${calibrated.prediction.toLowerCase()}`} style={{ justifyContent: 'center', gap: '2rem' }}>
-                      <span style={{ fontSize: '1.3rem' }}>Report Assessment: {calibrated.prediction.toUpperCase()}</span>
-                      <span style={{ fontSize: '1.3rem' }}>{(calibrated.confidence * 100).toFixed(1)}% Confidence</span>
+                    <div className={`assessment-header ${result.prediction.toLowerCase()}`} style={{ justifyContent: 'center', gap: '2rem' }}>
+                      <span style={{ fontSize: '1.3rem' }}>Report Assessment: {result.prediction.toUpperCase()}</span>
+                      <span style={{ fontSize: '1.3rem' }}>{(result.confidence * 100).toFixed(1)}% Confidence</span>
                     </div>
 
                     <div style={{ marginTop: '1.5rem', fontSize: '0.85rem' }}>
                       <strong>Assessment Findings:</strong>
                       <p style={{ marginTop: '0.5rem', color: 'var(--text-muted)', lineHeight: '1.4' }}>
-                        {calibrated.prediction === 'Parkinson' 
+                        {result.prediction === 'Parkinson' 
                           ? "CRITICAL WARNING: The classifier output correlates with motor signatures found in Parkinsonian cohorts. Drawing frequency signals reveal trace tremors. Diagnostic follow-up with clinical motor exams is highly suggested."
                           : "NORMAL FINDINGS: The subject's drawing coordinates trace control templates without noticeable deviations or micro-tremor fluctuations. Findings are negative for Parkinsonian classification."}
                       </p>
@@ -833,43 +796,7 @@ function App() {
               </div>
             )}
 
-            {/* Nav Tab 4: CALIBRATION SETTINGS */}
-            {activeNav === 'calibration' && (
-              <div className="metrics-page-card" style={{ maxWidth: '600px' }}>
-                <h2>⚙️ Calibration & Thresholding Settings</h2>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                  Adjust the neural classifier's decision boundaries. Adjusting threshold values changes how prediction scores are classified into medical diagnosis classes.
-                </p>
 
-                <div style={{ marginBottom: '2rem', padding: '1.5rem', background: '#f8f9fa', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                  <label htmlFor="boundary-slider" style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
-                    <span>Decision Boundary Threshold (t)</span>
-                    <span style={{ color: 'var(--primary-blue)', fontSize: '1.1rem' }}>t = {decisionBoundary.toFixed(2)}</span>
-                  </label>
-                  <input 
-                    id="boundary-slider"
-                    type="range" 
-                    min="0.10" 
-                    max="0.90" 
-                    step="0.05" 
-                    value={decisionBoundary} 
-                    onChange={(e) => setDecisionBoundary(parseFloat(e.target.value))}
-                    style={{ width: '100%', accentColor: 'var(--primary-blue)', cursor: 'pointer' }}
-                  />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                    <span>0.10 (More Sensitive / High False Positives)</span>
-                    <span>0.90 (More Specific / High False Negatives)</span>
-                  </div>
-                </div>
-
-                <div className="help-tips" style={{ background: '#fdf8e2', borderLeft: '4px solid #f59e0b', color: 'var(--text-main)' }}>
-                  <h4>Calibration Matrix Impact</h4>
-                  <p style={{ marginTop: '0.25rem', fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: '1.4' }}>
-                    A lower threshold $t$ maximizes model sensitivity, ensuring most Parkinson's cases are caught, but increases false alarms. A higher threshold ensures only highly confident patterns are flagged, minimizing false alarms at the expense of missing early-stage motor tremors.
-                  </p>
-                </div>
-              </div>
-            )}
 
             {/* Nav Tab 5: DISCLAIMER */}
             {activeNav === 'disclaimer' && (
