@@ -1,4 +1,4 @@
-# NeuroPK: Clinical Parkinson's Disease Workstation 🏥🧠
+# NeuroPK: Clinical Parkinson's Disease Workstation — tremor detection from spiral & wave drawings 🏥🧠
 
 NeuroPK is a modern, web-based clinical workstation designed to detect motor tremors associated with Parkinson's disease. Using a deep transfer learning model trained on spiral and wave drawing drawings, it evaluates handwriting coordinates in real-time.
 
